@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart City Information Portal</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:'Poppins',sans-serif;
+}
+
+body{
+    background: linear-gradient(135deg,#0f2027,#203a43,#2c5364);
+    color:white;
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+}
+
+header{
+    padding:30px;
+    font-size:28px;
+    font-weight:700;
+    letter-spacing:1px;
+    animation:fadeIn 1.5s ease-in-out;
+}
+
+.search-box{
+    width:90%;
+    max-width:600px;
+    display:flex;
+    margin-bottom:30px;
+    animation:slideDown 1.2s ease;
+}
+
+.search-box input{
+    flex:1;
+    padding:15px;
+    border:none;
+    border-radius:50px 0 0 50px;
+    outline:none;
+    font-size:16px;
+}
+
+.search-box button{
+    padding:15px 25px;
+    border:none;
+    background:#00c6ff;
+    color:white;
+    font-weight:600;
+    border-radius:0 50px 50px 0;
+    cursor:pointer;
+    transition:0.3s;
+}
+
+.search-box button:hover{
+    background:#0072ff;
+}
+
+.container{
+    width:95%;
+    max-width:1100px;
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(280px,1fr));
+    gap:20px;
+    margin-bottom:40px;
+}
+
+.card{
+    background:rgba(255,255,255,0.1);
+    backdrop-filter:blur(15px);
+    padding:20px;
+    border-radius:20px;
+    transition:0.4s;
+    transform:scale(0.95);
+    opacity:0;
+}
+
+.card.show{
+    transform:scale(1);
+    opacity:1;
+}
+
+.card h2{
+    margin-bottom:15px;
+    font-size:20px;
+    border-bottom:1px solid rgba(255,255,255,0.3);
+    padding-bottom:5px;
+}
+
+.card p{
+    margin-bottom:8px;
+    font-size:14px;
+}
+
+footer{
+    margin-top:auto;
+    padding:20px;
+    font-size:14px;
+    opacity:0.7;
+}
+
+@keyframes fadeIn{
+    from{opacity:0;}
+    to{opacity:1;}
+}
+
+@keyframes slideDown{
+    from{transform:translateY(-40px);opacity:0;}
+    to{transform:translateY(0);opacity:1;}
+}
+
+@media(max-width:600px){
+    header{
+        font-size:20px;
+        text-align:center;
+    }
+}
+</style>
+</head>
+<body>
+
+<header>🌆 Smart City Information Portal</header>
+
+<div class="search-box">
+    <input type="text" id="cityInput" placeholder="Enter City Name (e.g., Mumbai, London, Tokyo)">
+    <button onclick="getCityData()">Search</button>
+</div>
+
+<div class="container" id="resultContainer"></div>
+
+<footer>Powered by OpenWeatherMap & Wikipedia APIs</footer>
+
+<script>
+const apiKey = "YOUR_API_KEY_HERE"; 
+
+async function getCityData() {
+
+    const city = document.getElementById("cityInput").value;
+    if(city === "") return alert("Please enter a city name");
+
+    const container = document.getElementById("resultContainer");
+    container.innerHTML = "";
+
+    try {
+
+        // Weather API
+        const weatherResponse = await fetch(
+            `https://api.openweathermap.org/data/2.5/weather?q=${city}&appid=${apiKey}&units=metric`
+        );
+        const weatherData = await weatherResponse.json();
+
+        if(weatherData.cod !== 200){
+            container.innerHTML = "<p>City not found.</p>";
+            return;
+        }
+
+        // Wikipedia API for city summary
+        const wikiResponse = await fetch(
+            `https://en.wikipedia.org/api/rest_v1/page/summary/${city}`
+        );
+        const wikiData = await wikiResponse.json();
+
+        // Create Cards
+        const cards = [
+            {
+                title: "🌡 Weather Information",
+                content: `
+                    <p><strong>Temperature:</strong> ${weatherData.main.temp} °C</p>
+                    <p><strong>Weather:</strong> ${weatherData.weather[0].description}</p>
+                    <p><strong>Humidity:</strong> ${weatherData.main.humidity}%</p>
+                    <p><strong>Wind Speed:</strong> ${weatherData.wind.speed} m/s</p>
+                `
+            },
+            {
+                title: "🏙 City Overview",
+                content: `
+                    <p>${wikiData.extract || "No description available."}</p>
+                `
+            },
+            {
+                title: "🚌 Transport Facilities",
+                content: `
+                    <p>✔️ Bus Services</p>
+                    <p>✔️ Metro / Subway</p>
+                    <p>✔️ Railway Connectivity</p>
+                    <p>✔️ Airports Nearby</p>
+                    <p>✔️ Cab & Ride Sharing</p>
+                `
+            },
+            {
+                title: "📍 Tourist Attractions",
+                content: `
+                    <p>Popular tourist places in ${city} include historical monuments, parks, museums, and cultural landmarks.</p>
+                    <p>Search local travel guides for detailed attractions.</p>
+                `
+            }
+        ];
+
+        cards.forEach((card,index)=>{
+            const div = document.createElement("div");
+            div.classList.add("card");
+            div.innerHTML = `<h2>${card.title}</h2>${card.content}`;
+            container.appendChild(div);
+
+            setTimeout(()=>{
+                div.classList.add("show");
+            },200*index);
+        });
+
+    } catch(error){
+        container.innerHTML = "<p>Error fetching data.</p>";
+    }
+}
+</script>
+
+</body>
+</html>
